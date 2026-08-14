@@ -2,22 +2,44 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'item.dart';
 
 class FavoritesNotifier extends StateNotifier<List<Item>> {
-  FavoritesNotifier()
-    : super(
-        [],
-      ); // ค่าเริ่มต้นคือลิสต์ว่าง เทียบเท่า _items = [] ใน ChangeNotifier
+  FavoritesNotifier() : super([]);
 
-  // ใช้ spread operator [...state, item] สร้างลิสต์ใหม่ทั้งก้อน แทนการ mutate ลิสต์เดิม
-  void add(Item item) => state = [...state, item];
+  // เพิ่มไอเทมเข้าลิสต์รายการโปรด
+  void add(Item item) {
+    if (!isFavorite(item)) {
+      state = [...state, item];
+    }
+  }
 
-  // เช่นเดียวกัน ใช้ .where() สร้างลิสต์ใหม่ที่ไม่มีไอเทมนี้อยู่ แทนการ remove ตรง ๆ
-  void remove(Item item) =>
-      state = state.where((i) => i.id != item.id).toList();
+  // ลบไอเทมออกจากลิสต์รายการโปรด
+  void remove(Item item) {
+    state = state.where((i) => i.id != item.id).toList();
+  }
 
+  // สลับสถานะรายการโปรด
+  void toggle(Item item) {
+    if (isFavorite(item)) {
+      remove(item);
+    } else {
+      add(item);
+    }
+  }
+
+  // ล้างรายการโปรดทั้งหมด (สำหรับโจทย์ที่ 2 และ 3)
+  void clear() {
+    state = [];
+  }
+
+  // ตรวจสอบว่าไอเทมนี้อยู่ในรายการโปรดหรือไม่
+  bool isFavorite(Item item) {
+    return state.any((i) => i.id == item.id);
+  }
+
+  // คำนวณมูลค่ารวม
   double get totalValue => state.fold(0, (sum, i) => sum + i.price);
 }
 
-// ประกาศ Provider เป็นตัวแปร global เทียบเท่ากับการลงทะเบียน ChangeNotifierProvider ใน main.dart
+// ประกาศ StateNotifierProvider สำหรับใช้งาน Riverpod
 final favoritesProvider = StateNotifierProvider<FavoritesNotifier, List<Item>>(
   (ref) => FavoritesNotifier(),
 );
